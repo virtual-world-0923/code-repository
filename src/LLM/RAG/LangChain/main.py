@@ -1,8 +1,7 @@
-from src.LLM.RAG.LangChain.config import *
-from src.LLM.RAG.LangChain.documents import load_and_split_documents
-from src.LLM.RAG.LangChain.vector_store import create_embedding_model, load_or_create_vector_store, retrieve
-
-from src.LLM.RAG.LangChain.llm import answer_with_llm
+from LLM.RAG.LangChain.config import *
+from LLM.RAG.LangChain.documents import load_and_split_documents
+from LLM.RAG.LangChain.llm import answer_with_llm
+from LLM.RAG.LangChain.vector_store import create_embedding_model, load_or_create_vector_store, retrieve
 
 
 def run_rag() -> str:

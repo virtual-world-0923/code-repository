@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-from src.LLM.RAG.LangChain.config import *
 from langchain_community.vectorstores import FAISS  # 导入 FAISS 向量库实现，用于持久化和相似度检索。
 from langchain_core.documents import Document  # 导入 Document 类型，作为待索引文本块的类型。
 from langchain_huggingface import HuggingFaceEmbeddings  # 导入 Hugging Face 嵌入模型包装器，将文本编码为向量。
+
+from LLM.RAG.LangChain.config import *
 
 
 def _is_faiss_index_available(index_path: Path) -> bool:  # 声明检查本地 FAISS 索引是否完整的函数及其类型。
@@ -83,8 +84,8 @@ def retrieve(vector_store: FAISS, query: str, top_k: int = TOP_K) -> list[Docume
 
     for position, (document, score) in enumerate(docs_with_scores, 1):
         similarity = 1 / (1 + score)
-        print("检索到的文档：")
-        print(position, "\n 分数：", similarity, "\n 文档：\n", document)
+        print("检索到的文档：\n ")
+        print("分数：", similarity, "\n 文档：\n", document)
         if similarity >= SIMILARITY_THRESHOLD:  # 判断当前结果是否达到配置的相似度下限。
             retrieved.append(document)  # 调用 list.append 将达标文档加入最终检索结果。
 

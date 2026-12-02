@@ -3,10 +3,12 @@
 import os  # 导入操作系统接口，用于从环境变量读取 API Key。
 from collections.abc import Sequence  # 导入 Sequence，用于声明只读文档序列参数。
 
-from src.LLM.RAG.LangChain.config import LLM_API_KEY_ENV, LLM_MODEL  # 导入智谱 API Key 环境变量名称和模型名称。
 from langchain_core.documents import Document  # 导入 Document 类型，作为回答上下文文档的类型。
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
 
-from src.LLM.http.httpx截取 import http_client
+from LLM.http.httpx截取 import http_client
+from LLM.RAG.LangChain.config import *
 
 
 def build_prompt(query: str, retrieved_docs: Sequence[Document]) -> str:
@@ -45,42 +47,27 @@ def build_prompt(query: str, retrieved_docs: Sequence[Document]) -> str:
 
 
 def answer_with_llm(query: str, retrieved_docs: Sequence[Document]) -> str:
-    """使用检索资料构造提示词并调用智谱模型生成回答。
-
-    Args:
-        query (str): 用户提出的问题。
-        retrieved_docs (Sequence[Document]): 作为回答依据的检索文档序列。
-
-    Returns:
-        str: 智谱模型生成的回答；没有检索资料时返回“不知道”提示。
-
-    Raises:
-        ImportError: 未安装 zhipuai 客户端依赖时抛出。
-        RuntimeError: API Key 未配置，或模型没有返回文本内容时抛出。
-    """
 
     if not retrieved_docs:
         message = "不知道。资料库中没有找到与您问题相关的信息。"
         return message
 
     prompt = build_prompt(query, retrieved_docs)  # 以用户问题和检索文档构造模型提示词。
-    print(f"\n   ⏳ 正在调用 {LLM_MODEL} 生成回答...")
+    print(f"\n   ⏳ 正在调用 {LLM_OPENAI_MODEL} 生成回答...")
 
-    from zai import ZhipuAiClient
-
-    api_key = os.getenv(LLM_API_KEY_ENV)
-
-    client = ZhipuAiClient(api_key=api_key, http_client=http_client)
-    response = client.chat.completions.create(
-        model=LLM_MODEL,
-        messages=[  # 设置聊天消息列表，依次提供系统约束和包含资料的问题。
-            {"role": "system", "content": "你是一个严谨的问答助手。严格基于用户提供的资料回答问题，不编造。资料中没有的答案就说'不知道'。"},
-            {"role": "user", "content": prompt},
-        ],
-        temperature=0.1,  # 设置较低采样温度，以降低回答随机性。
-        max_tokens=1024,  # 限制模型本次回答最多生成的 token 数量。
+    llm = ChatOpenAI(
+        model=LLM_OPENAI_MODEL,
+        api_key=LLM_OPENAI_KEY,
+        base_url=LLM_OPENAI_URL,
+        temperature=0.7,
+        http_client=http_client
     )
-    answer = response.choices[0].message.content
+
+    messages = [
+        SystemMessage(content="你是一个严谨的问答助手。"),
+        HumanMessage(content=prompt),
+    ]
+    answer = llm.invoke(messages)
 
     print("\n   ✅ LLM 返回回答:")
     print(f"   {'─' * 50}")

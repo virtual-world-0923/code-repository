@@ -40,6 +40,75 @@ def _split_text(text: str, chunk_size: int, overlap: int) -> list:
     return chunks  # 返回切分后的文本块列表；每个元素都是一个字符串
 
 
+def _charact_split(text: str, separators: list, chunk_size: int, chunk_overlap: int) -> list:
+    """按照分割器顺序分割文本，直到每条数据长度小于chunk_size
+
+    Args:
+        text: 被分割文本
+        separators: 分割器
+        chunk_size: 每个文本块的最大字符数
+        chunk_overlap: 相邻文本块之间重复的字符数
+
+    Returns:
+        [
+            数据块,
+            数据块,
+            ...
+        ]
+    """
+
+    def _split(text: str, seps: list) -> list:
+        """递归切分：用当前最高优先级分隔符切，超长的段降级到下一个分隔符"""
+        if len(text) <= chunk_size:
+            return [text] if text.strip() else []
+
+        if not seps:
+            # 兜底：按允许最大字符硬切
+            return [text[i : i + chunk_size] for i in range(0, len(text), chunk_size)]
+
+        sep = seps[0]
+        if sep == "":
+            # 空字符串 = 按字符切
+            parts = [text[i : i + chunk_size] for i in range(0, len(text), chunk_size)]
+            return [p for p in parts if p.strip()]
+
+        # 用当前分隔符切
+        raw_parts = text.split(sep)
+        # 拼接回带分隔符的片段（保留语义）
+        parts = []
+        for i, p in enumerate(raw_parts,1):
+            if i < len(raw_parts):
+                p = p + sep
+            if p.strip():
+                parts.append(p)
+
+        # 检查每个片段是否超长
+        result = []
+        for p in parts:
+            if len(p) > chunk_size:
+                # 超长 → 降级用下一个分隔符
+                result.extend(_split(p, seps[1:]))
+            else:
+                result.append(p)
+        return result
+
+    # 递归切分
+    chunks = _split(text, separators)
+
+    # 合并过短的相邻块
+    merged = []
+    for chunk in chunks:
+        if not merged:
+            merged.append(chunk)
+        elif len(merged[-1]) + len(chunk) <= chunk_size:
+            merged[-1] = merged[-1] + chunk
+        else:
+            overlap_str = merged[-1][-abs(chunk_overlap) :]  # 从后往前切chunk_overlap个字符
+            merged.append(overlap_str + chunk)
+
+    return merged
+
+
 def split_documents(documents: list, chunk_size: int, overlap: int) -> list:
     """完全按照最大字符切分
 
@@ -77,110 +146,6 @@ def split_documents(documents: list, chunk_size: int, overlap: int) -> list:
             )
 
     return results  # 返回所有文档切分后的结果；每个元素都包含 text、source、page
-
-
-def _charact_split(text: str, separators: list, chunk_size: int, chunk_overlap: int) -> list:
-    """
-    ```
-    递归字符切分器
-        优先级：
-            按行切分
-            按句号切分
-            按逗号切分
-            按单个字符切分
-    每次切分完会查看当前切分数据块是否大于 chunk_size，如果大于，继续切分
-    最后会合并相邻的数据块，如果合并完小于 chunk_size，否则不合并
-    ```
-    Args:
-        text: 准备切分的数据
-        chunk_size: 每个文本块的最大字符数
-        chunk_overlap: 相邻文本块之间重复的字符数
-
-    Returns:
-    ```
-        按照字符优先级逐个切分数据，每一个数据块不大于 chunk_size
-        [
-            数据块,
-            数据块,
-            ...
-        ]
-    ```
-    """
-
-    def _split(text: str, seps: list) -> list:
-        """递归切分：用当前最高优先级分隔符切，超长的段降级到下一个分隔符"""
-        if len(text) <= chunk_size:
-            return [text] if text.strip() else []
-
-        if not seps:
-            # 兜底：按允许最大字符硬切
-            return [text[i : i + chunk_size] for i in range(0, len(text), chunk_size)]
-
-        sep = seps[0]
-        if sep == "":
-            # 空字符串 = 按字符切
-            parts = [text[i : i + chunk_size] for i in range(0, len(text), chunk_size)]
-            return [p for p in parts if p.strip()]
-
-        # 用当前分隔符切
-        raw_parts = text.split(sep)
-        # 拼接回带分隔符的片段（保留语义）
-        parts = []
-        for i, p in enumerate(raw_parts):
-            if i < len(raw_parts) - 1:
-                p = p + sep
-            if p.strip():
-                parts.append(p)
-
-        # 检查每个片段是否超长
-        result = []
-        for p in parts:
-            if len(p) > chunk_size:
-                # 超长 → 降级用下一个分隔符
-                result.extend(_split(p, seps[1:]))
-            else:
-                result.append(p)
-        return result
-
-    # 递归切分
-    chunks = _split(text, separators)
-
-    # 合并过短的相邻块
-    merged = []
-    for chunk in chunks:
-        if not merged:
-            merged.append(chunk)
-        elif len(merged[-1]) + len(chunk) <= chunk_size:
-            merged[-1] = merged[-1] + chunk
-        else:
-            overlap_str = merged[-1][-abs(chunk_overlap) :]  # 从后往前切chunk_overlap个字符
-            merged.append(overlap_str + chunk)
-
-    return merged
-
-
-def _paragraph_split(text: str, paragraph_basis: str) -> list:
-    """按段落粗切
-
-    Args:
-        text: 被切分数据
-        paragraph_basis: 段落字符
-
-    Returns:
-        _description_
-    """
-
-    paragraphs = text.split(paragraph_basis)
-    coarse_docs = []
-    for paragraph in paragraphs:
-        paragraph = paragraph.strip()
-        if not paragraph:
-            continue
-        text = paragraph_basis + paragraph
-        coarse_docs.append(text)
-
-    print(f"   粗切完成，共 {len(coarse_docs)} 个大块")
-    return coarse_docs
 
 
 def split_data(documents: list, chunk_size: int, overlap: int) -> list:

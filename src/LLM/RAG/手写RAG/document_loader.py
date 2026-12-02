@@ -18,8 +18,10 @@ def load_txt(file_path: Path) -> list:
     ```
     """
 
-    with open(file_path, "r", encoding="utf-8") as f:
-        text = f.read()
+    # with open(file_path, "r", encoding="utf-8") as f:
+    #     text = f.read()
+
+    text = file_path.read_text(encoding="utf-8")
 
     return [{"text": text, "source": file_path, "page": None}]
 
