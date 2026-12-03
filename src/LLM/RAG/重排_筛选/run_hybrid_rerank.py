@@ -1,11 +1,12 @@
 
+import jieba
 from langchain_community.vectorstores import FAISS
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.documents import Document
+from langchain_huggingface import HuggingFaceEmbeddings
 from rank_bm25 import BM25Okapi
 from sentence_transformers.cross_encoder import CrossEncoder
-import jieba
-from src.LLM.RAG.重排_筛选.kb_data import load_kb, QUERY
+
+from LLM.RAG.重排_筛选.kb_data import QUERY, load_kb
 
 TEXT, META = load_kb()
 

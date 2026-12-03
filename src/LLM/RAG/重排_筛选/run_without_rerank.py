@@ -1,8 +1,8 @@
 from langchain_community.vectorstores import FAISS
-from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.documents import Document
+from langchain_huggingface import HuggingFaceEmbeddings
 
-from src.LLM.RAG.重排_筛选.kb_data import load_kb, QUERY
+from LLM.RAG.重排_筛选.kb_data import QUERY, load_kb
 
 TEXT, META = load_kb()
 

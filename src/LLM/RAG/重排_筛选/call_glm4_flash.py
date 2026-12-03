@@ -12,12 +12,16 @@ from openai import OpenAI
 # =========================================================
 # 1. 智谱客户端（OpenAI 兼容协议）
 # =========================================================
+LLM_OPENAI_KEY = os.getenv("OPENAI_KEY")
+LLM_OPENAI_URL = os.getenv("OPENAI_URL")
+LLM_OPENAI_MODEL = os.getenv("OPENAI_MODEL")
+
 client = OpenAI(
-    api_key=os.getenv("ZHIPU_API_KEY", "ZHIPU_API_KEY"),
-    base_url="https://open.bigmodel.cn/api/paas/v4/",
+    api_key=LLM_OPENAI_KEY,
+    base_url=LLM_OPENAI_URL,
 )
 
-MODEL = "glm-4-flash"
+MODEL = LLM_OPENAI_MODEL
 
 
 # =========================================================

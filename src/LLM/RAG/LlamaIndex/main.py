@@ -8,12 +8,22 @@ from LLM.RAG.LlamaIndex.vector_store import create_embedding_model, load_or_crea
 
 def run_rag() -> str:
 
-    nodes = load_and_split_documents(DATA_FILE)
+    # 读取文档，并切分
+    nodes = load_and_split_documents(DATA_DIR)
+
+    # 加载文本向量模型
     embeddings = create_embedding_model()
-    index = load_or_create_vector_store(nodes, embeddings, FAISS_PATH) 
+
+    # 创建文本向量索引，并保存到磁盘
+    index = load_or_create_vector_store(nodes, embeddings, FAISS_PATH)
+
+    #根据问题搜索相关文档
     retrieved_nodes = retrieve(index, DEFAULT_QUERY)
+
+     # 调用模型回答函数并返回基于检索资料生成的最终回答。
     return answer_with_llm(DEFAULT_QUERY, retrieved_nodes)
 
 
 if __name__ == "__main__":
-    run_rag()
+    answer = run_rag()
+    print(answer)

@@ -18,9 +18,9 @@ def _is_faiss_index_available(index_path: Path) -> bool:  # 声明检查本地 F
     Returns:
         bool: 当目录、index.faiss 和 index.pkl 均存在时返回 True，否则返回 False。
     """
-    faiss_file = index_path / "index.faiss"  # 使用 Path 运算符拼接 FAISS 二进制索引文件路径。
-    pkl_file = index_path / "index.pkl"  # 使用 Path 运算符拼接文档元数据序列化文件路径。
-    return index_path.is_dir() and faiss_file.is_file() and pkl_file.is_file()  # 调用 Path.is_dir 和 Path.is_file 检查目录及两个索引文件。
+    faiss_file = index_path / "index.faiss"
+    pkl_file = index_path / "index.pkl"
+    return index_path.is_dir() and faiss_file.is_file() and pkl_file.is_file() 
 
 
 def create_embedding_model() -> HuggingFaceEmbeddings:
@@ -58,7 +58,7 @@ def load_or_create_vector_store(
             embeddings,  # 传入嵌入模型，以便对查询文本进行与索引一致的向量化。
             allow_dangerous_deserialization=True,  # 允许加载本地 index.pkl；只应加载可信来源的索引文件。
         )
-
+  
     vector_store = FAISS.from_documents(documents, embeddings)  # 将文档编码并创建新向量索引。
     print(f"FAISS 索引类型: {type(vector_store.index).__name__}")  # 调用 print 和 type 显示新建索引的底层类型。
     print("✅ 向量库构建完成")
