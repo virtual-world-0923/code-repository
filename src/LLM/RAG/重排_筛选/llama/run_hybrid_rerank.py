@@ -6,7 +6,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from rank_bm25 import BM25Okapi
 from sentence_transformers.cross_encoder import CrossEncoder
 
-from LLM.RAG.重排_筛选.kb_data import QUERY, load_kb
+from LLM.RAG.重排_筛选.llama.kb_data import QUERY, load_kb
 
 TEXT, META = load_kb()
 

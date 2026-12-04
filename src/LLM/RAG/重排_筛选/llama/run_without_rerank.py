@@ -2,7 +2,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 
-from LLM.RAG.重排_筛选.kb_data import QUERY, load_kb
+from LLM.RAG.重排_筛选.llama.kb_data import QUERY, load_kb
 
 TEXT, META = load_kb()
 
