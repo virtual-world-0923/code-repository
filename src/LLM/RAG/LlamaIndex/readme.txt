@@ -1,0 +1,1 @@
+Llamaindex默认下载模型目录：C:\Users\leodaddy\AppData\Local\llama_index
