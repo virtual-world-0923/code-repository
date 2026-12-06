@@ -13,9 +13,7 @@ class SparseBM25Retriever:
         self.docs = docs
         self.doc_map: dict[str, dict[str, Any]] = {d["id"]: d for d in docs}
         self.doc_ids: list[str] = [d["id"] for d in docs]
-        self.tokenized_corpus: list[list[str]] = [
-            tokenize_zh(d["text"]) for d in docs
-        ]
+        self.tokenized_corpus: list[list[str]] = [tokenize_zh(d["text"]) for d in docs]
         self.bm25 = BM25Okapi(self.tokenized_corpus) # 初始化并建立语料库索引。在内存中完成全局词频统计。它会自动计算语料库的总文档数、平均文档长度，以及每个词的逆文档频率（IDF）
 
     def search(self, query: str, top_k: int = 5) -> list[tuple[str, float]]:
@@ -86,38 +84,19 @@ def print_comparison(
     dense_hits = dense_retriever.search(query, top_k=top_k)
 
     print("=" * 80)
-    print(f"[{query_type}] Query: {query}")
-    print("-" * 80)
+
     print("稀疏检索 (BM25) Top-K -> 输出 (doc_id, bm25_score):")
-    for rank, (doc_id, score) in enumerate(bm25_hits, start=1):
-        doc = sparse_retriever.doc_map[doc_id]
-        print(f"  {rank}. ({doc_id}, {score:.4f}) | {doc['text']}")
+    format_print_hits((query_type,query),bm25_hits,sparse_retriever.doc_map)
+
+    print("-" * 80)
 
     print("\n稠密检索 (FAISS / bge-small-zh-v1.5) Top-K -> 输出 (doc_id, dense_score):")
-    for rank, (doc_id, score) in enumerate(dense_hits, start=1):
-        doc = dense_retriever.doc_map[doc_id]
-        print(f"  {rank}. ({doc_id}, {score:.4f}) | {doc['text']}")
+    format_print_hits((query_type,query),dense_hits,dense_retriever.doc_map)
 
-
-def resolve_data_file() -> str:
-    """判断实验数据是否存在"""
-    current_file_path = Path(__file__).resolve()
-    DATA_DIR = current_file_path.parent.parent / "data"
-    candidates = [
-        "rag_experiment_data.json",
-    ]
-    for c in candidates:
-        file_path = Path(DATA_DIR / c)
-        if file_path.exists():
-            return file_path
-    raise FileNotFoundError(
-        "未找到 rag_experiment_data.txt 或 data.json，请检查文件路径。"
-    )
 
 
 if __name__ == "__main__":
-    data_path = resolve_data_file()
-    raw_docs = load_documents(data_path)
+    raw_docs = load_documents()
     chunks = split_documents(raw_docs, chunk_size=300, chunk_overlap=5)
     print(f"已加载 {len(raw_docs)} 条原始文档，切分/整理后共 {len(chunks)} 条候选片段。\n")
 
