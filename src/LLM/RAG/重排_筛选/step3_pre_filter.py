@@ -11,48 +11,6 @@ from sentence_transformers import SentenceTransformer
 from LLM.RAG.重排_筛选.util import *
 
 
-def match_metadata(metadata: dict[str, Any], filters: dict[str, Any] | None) -> bool:
-    """判断单条文档 metadata 是否满足前置过滤条件。
-    支持：
-      - 精确值匹配：{"status": "active"}
-      - 列表/集合包含：{"year": [2025, 2026]}
-      - 比较操作符字典：{"year": {"$gte": 2025, "$lt": 2027}}
-    """
-    if not filters:
-        return True
-
-    OPS = {
-        "$eq": lambda a, b: a == b,
-        "$ne": lambda a, b: a != b,
-        "$gt": lambda a, b: a > b,
-        "$gte": lambda a, b: a >= b,
-        "$lt": lambda a, b: a < b,
-        "$lte": lambda a, b: a <= b,
-        "$in": lambda a, b: a in b,
-    }
-
-    for key, expected in filters.items():
-        actual = metadata.get(key)
-        if actual is None:  # 如果过滤器里的条件metadata里没有对应的属性，拒绝
-            return False
-
-        if isinstance(expected, dict):
-            for (
-                op,
-                val,
-            ) in expected.items():  # dict里面的条件都要检查符合，只要一项不符合，拒绝（一票否决）
-                if (op not in OPS) or (not OPS[op](actual, val)):  # 如果op不在OPS里 或者 不满足校验规则 拒绝
-                    return False
-        elif isinstance(expected, (list, tuple, set)):
-            if actual not in expected:
-                return False
-        else:
-            if actual != expected:
-                return False
-
-    return True
-
-
 class PreFilteredHybridRetriever:
     """支持“前置过滤”的多路召回器（BM25 稀疏检索 + FAISS 稠密检索）。"""
 
@@ -173,18 +131,18 @@ def compare_pre_filter(
     print("-" * 72)
 
     print("【无前置过滤】BM25 Top-K:")
-    format_print_hits((query,),no_filter_res["bm25_top_k"],retriever.id_to_doc)
+    format_print_hits((query,), no_filter_res["bm25_top_k"], retriever.id_to_doc)
     # format_hits(no_filter_res["bm25_top_k"], retriever.id_to_doc)
     print("【有前置过滤】BM25 Top-K:")
     # format_hits(with_filter_res["bm25_top_k"], retriever.id_to_doc)
-    format_print_hits((query,),with_filter_res["bm25_top_k"],retriever.id_to_doc,filters)
+    format_print_hits((query,), with_filter_res["bm25_top_k"], retriever.id_to_doc, filters)
 
     print("-" * 72)
     print("【无前置过滤】Dense Top-K:")
-    format_print_hits((query,),no_filter_res["dense_top_k"],retriever.id_to_doc)
+    format_print_hits((query,), no_filter_res["dense_top_k"], retriever.id_to_doc)
     # format_hits(no_filter_res["dense_top_k"], retriever.id_to_doc)
     print("【有前置过滤】Dense Top-K:")
-    format_print_hits((query,),with_filter_res["dense_top_k"],retriever.id_to_doc,filters)
+    format_print_hits((query,), with_filter_res["dense_top_k"], retriever.id_to_doc, filters)
     # format_hits(with_filter_res["dense_top_k"], retriever.id_to_doc)
 
 
