@@ -1,5 +1,9 @@
 import numpy as np
 import operator
+import sys
+
+print(-sys.maxsize)
+
 
 def cc(par:tuple[str,str]):
     p = tuple(i for i in par)
