@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import jieba
+from langchain_core.documents import Document
 
 
 def resolve_data_file() -> str:
@@ -47,6 +48,14 @@ def load_documents() -> list[dict[str, Any]]:
         )
     return docs
 
+def load_documents1(data_path: Path) -> list[Document]:
+    raw_items = json.loads(data_path.read_text(encoding="utf-8"))
+    docs: list[Document] = []
+    for item in raw_items:
+        meta = dict(item.get("metadata", {}))
+        meta["doc_id"] = item["id"]
+        docs.append(Document(page_content=item["text"], metadata=meta))
+    return docs
 
 def split_documents(
     raw_docs: list[dict[str, Any]],
@@ -100,7 +109,6 @@ def tokenize_zh(text: str) -> list[str]:
     """中文分词函数：保留英文/数字/连字符等型号与错误码 token。"""
     tokens = jieba.lcut(text.lower())
     return [t.strip() for t in tokens if t.strip()]
-
 
 from collections.abc import Mapping, Sequence # Mapping dict基类，Sequence list基类
 from types import MappingProxyType # 只读字典

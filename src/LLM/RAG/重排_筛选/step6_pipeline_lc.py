@@ -102,8 +102,8 @@ def build_lc_pipeline(payload: dict[str, str], all_docs: list[Document]):
         "payload": payload,
         "bm25_docs": bm25_docs,
         "dense_docs": dense_docs,
-        "fused_docs": fused_docs,
-        "reranked_docs": reranked_docs,
+        "fused_docs": fused_docs1,
+        "reranked_docs": reranked_docs1,
         "final_docs": filtered[:top_k],
     }
 
