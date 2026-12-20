@@ -78,18 +78,18 @@ class LongTermMemory:
         """多因子混合检索：Dense语义 + BM25稀疏 + 时间衰减 + 重要度 + 访问频次"""
         top_k = top_k or config.RETRIEVAL_TOP_K
         q_tokens = _tokenize(query)
-        candidates = [m for m in self.items if (not only_active or m.status == "active")]
+        candidates:list[MemoryItem] = [m for m in self.items if (not only_active or m.status == "active")]
 
         scored = []
         for m in candidates:
-            d_tokens = _tokenize(m.content + " " + " ".join(m.tags))
-            s_dense = self._cosine_sim(q_tokens, d_tokens)
-            s_bm25 = self._bm25_like_score(q_tokens, d_tokens)
-            s_recency = math.exp(-config.TIME_DECAY_LAMBDA * m.created_days_ago)
-            s_imp = m.importance
-            s_freq = min(1.0, math.log1p(m.access_count) / 3.0)
+            d_tokens:list = _tokenize(m.content + " " + " ".join(m.tags))
+            s_dense:float = self._cosine_sim(q_tokens, d_tokens)
+            s_bm25:float = self._bm25_like_score(q_tokens, d_tokens)
+            s_recency:float = math.exp(-config.TIME_DECAY_LAMBDA * m.created_days_ago)
+            s_imp:float = m.importance
+            s_freq:float = min(1.0, math.log1p(m.access_count) / 3.0)
 
-            final_score = (
+            final_score:float = (
                 config.WEIGHT_DENSE * s_dense
                 + config.WEIGHT_BM25 * s_bm25
                 + config.WEIGHT_RECENCY * s_recency
@@ -97,7 +97,7 @@ class LongTermMemory:
                 + config.WEIGHT_FREQUENCY * s_freq
             )
             scored.append((m, {
-                "final": round(final_score, 4),
+                "final": round(final_score, 4),# 将数字四舍五入到指定的小数位数
                 "dense": round(s_dense, 3),
                 "bm25": round(s_bm25, 3),
                 "recency": round(s_recency, 3),

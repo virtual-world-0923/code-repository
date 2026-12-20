@@ -14,8 +14,14 @@ if sys.stdout is not None and sys.stdout.isatty():
     except ImportError:
         pass
 
+# 查找读取.env环境变量文件
 from dotenv import find_dotenv, load_dotenv
 
 env_file = find_dotenv(usecwd=True)
 if env_file:
     load_dotenv(env_file, override=True)
+
+# 设置执行py代码产生的字节码缓存文件存放目录
+import os
+
+sys.pycache_prefix = os.environ.get("PYTHONPYCACHEPREFIX")

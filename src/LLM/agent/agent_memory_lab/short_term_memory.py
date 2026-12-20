@@ -16,9 +16,9 @@ class ShortTermMemory:
         self.system_prompt = system_prompt.strip()
         # 关键点：对工具声明按 name 固定排序，确保每次请求的 Prefix 序列完全一致！
         self.tool_schemas = sorted(tool_schemas, key=lambda x: x["name"])
-        self.fixed_prefix = self._build_fixed_prefix()
-        self._last_prefix_hash = ""
-        self._last_prefix_tokens = 0
+        self.fixed_prefix = self._build_fixed_prefix() # 创建固定 SYSTEM PROMPT、TOOLS 头
+        self._last_prefix_hash = "" # 固定头的哈希值，用于比对固定头是否有变动
+        self._last_prefix_tokens = 0 # 固定头的token数量
 
         self.working_state = WorkingState(session_id=session_id)
         self.rolling_summary: str = ""
@@ -33,7 +33,8 @@ class ShortTermMemory:
         return f"=== SYSTEM PROMPT ===\n{self.system_prompt}\n\n=== TOOLS ===\n{tools_text}"
 
     def _estimate_tokens(self, text: str) -> int:
-        return max(1, len(text) // 2 + 4)
+        return max(1, len(text) // 2 + 4) # 整除	返回商的向下取整结果。中文大概1.5个字1 个 Token，+4是模拟固定开销（比如消息包裹符、角色前缀、特殊控制位等余量）
+
 
     def truncate_tool_output(self, raw_output: str) -> Tuple[str, bool]:
         """消息裁剪：对超长工具输出采用【头部元信息 + 尾部报错断言】保留策略"""
@@ -54,7 +55,7 @@ class ShortTermMemory:
     def add_message(self, role: str, content: str, turn_id: int,
                     tool_call_id: str = None, tool_name: str = None) -> Dict[str, Any]:
         """在末尾追加消息（Append-Only，保护前缀缓存），超长工具返回自动裁剪"""
-        truncated_flag = False
+        truncated_flag = False # 内容是否缩短
         if role == "tool":
             content, truncated_flag = self.truncate_tool_output(content)
 
@@ -149,7 +150,19 @@ class ShortTermMemory:
         self._last_prefix_hash = prefix_hash
         self._last_prefix_tokens = prefix_tokens
 
-        state_block = self.working_state.to_prompt_block()
+        state_block:str = self.working_state.to_prompt_block()
+        """state_block
+        '[WorkingState | Session: sess_101]
+        - 当前目标: 定位 order-svc 延迟飙升根因
+        - 硬性约束: 生产库禁止全表锁
+        - 关键产物: 无
+        - 执行计划:
+            [>] 1. 检查服务状态
+            [ ] 2. 读取错误日志
+            [ ] 3. 执行分区 SQL 诊断
+            [ ] 4. 沉淀排障规则'
+
+        """
         summary_block = f"[滚动摘要]\n{self.rolling_summary}" if self.rolling_summary else "[滚动摘要]\n(暂无)"
 
         # 计算留给历史消息的可用 Token 预算

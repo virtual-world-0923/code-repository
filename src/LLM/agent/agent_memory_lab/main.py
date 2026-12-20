@@ -26,14 +26,14 @@ def main():
     with open(os.path.join(base_dir, "data", "mock_tool_outputs.json5"), "r", encoding="utf-8") as f:
         mock_tool = json.load(f)
 
-    toolbox = MockToolbox(mock_tool)
-    ltm = LongTermMemory(initial_items=initial_mem)
-    agent = OpsAgent(ltm, toolbox, session_id="sess_init")
+    toolbox = MockToolbox(mock_tool) # 创建操作
+    ltm = LongTermMemory(initial_items=initial_mem) # 创建长记忆
+    agent = OpsAgent(ltm, toolbox, session_id="sess_init") # 创建agent操作
 
     print_banner("初始化长期记忆库")
     print(f"初始活跃记忆数: {sum(1 for m in ltm.items if m.status == 'active')}")
     for m in ltm.items:
-        print(f"  - [{m.id}|{m.memory_type}|days={m.created_days_ago}|imp={m.importance}] {m.content}")
+        print(f"  - \\[{m.id}|{m.memory_type}|days={m.created_days_ago}|imp={m.importance}\\] {m.content}")
 
     for session in scenarios["sessions"]:
         sid = session["session_id"]

@@ -1,5 +1,6 @@
 """Agent 核心闭环实现：Planning -> Memory -> Tool Use -> Execution -> Reflection/Consolidation"""
 from typing import Dict, Any, List
+from LLM.agent.agent_memory_lab.schemas import MemoryItem
 from LLM.agent.agent_memory_lab.short_term_memory import ShortTermMemory
 from LLM.agent.agent_memory_lab.long_term_memory import LongTermMemory
 from LLM.agent.agent_memory_lab.tools import MockToolbox, tools_schema
@@ -41,9 +42,14 @@ class OpsAgent:
         self.stm.add_message("user", user_msg, self.turn_counter)
 
         # 3. 长期记忆：多因子混合检索
-        retrieved = self.ltm.hybrid_retrieve(user_msg)
-        ltm_block = self.ltm.format_for_prompt(retrieved)
-
+        retrieved:list[tuple[MemoryItem,dict[str,str]]] = self.ltm.hybrid_retrieve(user_msg)
+        ltm_block:str = self.ltm.format_for_prompt(retrieved)
+        """ ltm_block
+        '- [SEMANTIC|v1|score=0.5651] 生产库严禁执行全表锁或无分区过滤的大表扫描
+        - [PROCEDURAL|v1|score=0.2952] 排查 5xx 错误时先调用 get_service_status 再调用 read_logs
+        - [SEMANTIC|v1|score=0.2712] order-svc 服务的负责团队为交易核心组，值班人 Alice
+        - [SEMANTIC|v1|score=0.2704] 周报和故障复盘要求结论先行，控制字数在 300 字以内'
+        """
         # 4. 规划阶段：组装上下文并观测 Prefix Cache 命中率
         ctx_info = self.stm.build_prompt_context(ltm_block)
 

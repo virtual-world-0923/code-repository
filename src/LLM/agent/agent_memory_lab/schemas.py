@@ -21,13 +21,14 @@ class Message:
 @dataclass
 class WorkingState:
     """结构化工作状态 (State / Scratchpad)：比纯聊天记录更可控、不易遗忘"""
-    session_id: str
-    current_goal: str = ""
-    plan_steps: List[str] = field(default_factory=list)
-    current_step_idx: int = 0
-    active_constraints: List[str] = field(default_factory=list)
-    key_artifacts: Dict[str, Any] = field(default_factory=dict)
+    session_id: str # 当前会话 ID，用于标识这次独立对话；切换新会话时短期记忆会重置，但长期记忆会保留
+    current_goal: str = "" # 当前轮或当前阶段的核心目标
+    plan_steps: List[str] = field(default_factory=list) # 规划（Planning）阶段拆解出的子任务列表（如检查状态、读日志、查 SQL）
+    current_step_idx: int = 0 # 当前执行到的步骤下标（从 0 开始），随任务推进递增并受限于 plan_steps 的长度边界
+    active_constraints: List[str] = field(default_factory=list) # 当前生效的硬约束列表（如“生产库禁止全表锁”），通常去重追加，确保跨多轮仍被遵守
+    key_artifacts: Dict[str, Any] = field(default_factory=dict) # 关键中间产物或结果的键值映射
 
+    # 把内存里的结构化工作状态（WorkingState）渲染成一段可直接拼进 Prompt 的纯文本块
     def to_prompt_block(self) -> str:
         steps_str = "\n".join(
             f"  {'[x]' if i < self.current_step_idx else ('[>]' if i == self.current_step_idx else '[ ]')} {i+1}. {s}"
