@@ -1,0 +1,98 @@
+[
+  {
+    "id": "case_01",
+    "case_type": "exact_code",
+    "query": "ERR-9042 网关超时怎么排查？",
+    "pre_filter": {"status": "active"},
+    "post_filter": null,
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": "doc_01",
+    "expected_in_topk": ["doc_01"],
+    "forbidden_ids": []
+  },
+  {
+    "id": "case_02",
+    "case_type": "exact_code",
+    "query": "X-Pro900 断网后能存多久的日志？",
+    "pre_filter": {"status": "active", "category": "hardware"},
+    "post_filter": null,
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": "doc_03",
+    "expected_in_topk": ["doc_03"],
+    "forbidden_ids": []
+  },
+  {
+    "id": "case_03",
+    "case_type": "synonym",
+    "query": "一年能休多少天年假，没休完会作废吗？",
+    "pre_filter": {"status": "active"},
+    "post_filter": {"category": "hr"},
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": "doc_06",
+    "expected_in_topk": ["doc_06"],
+    "forbidden_ids": []
+  },
+  {
+    "id": "case_04",
+    "case_type": "synonym",
+    "query": "接口卡顿半天没响应一般是什么原因？",
+    "pre_filter": {"status": "active", "year": {"gte": 2026}},
+    "post_filter": null,
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": "doc_07",
+    "expected_in_topk": ["doc_07", "doc_01"],
+    "forbidden_ids": ["doc_19"]
+  },
+  {
+    "id": "case_05",
+    "case_type": "distractor_rerank",
+    "query": "去一线城市出差吃饭每天补多少钱？",
+    "pre_filter": {"status": "active", "category": "finance"},
+    "post_filter": null,
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": "doc_12",
+    "expected_in_topk": ["doc_12", "doc_11", "doc_13"],
+    "forbidden_ids": ["doc_16"]
+  },
+  {
+    "id": "case_06",
+    "case_type": "distractor_rerank",
+    "query": "体验版会员买完几天内可以申请退款？",
+    "pre_filter": {"status": "active"},
+    "post_filter": {"category": "billing"},
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": "doc_15",
+    "expected_in_topk": ["doc_15", "doc_14"],
+    "forbidden_ids": []
+  },
+  {
+    "id": "case_07",
+    "case_type": "version_conflict_filter",
+    "query": "出差回来几天内要交报销单？",
+    "pre_filter": {"status": "active", "year": {"gte": 2026}},
+    "post_filter": null,
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": "doc_17",
+    "expected_in_topk": ["doc_17"],
+    "forbidden_ids": ["doc_16"]
+  },
+  {
+    "id": "case_08",
+    "case_type": "permission_filter",
+    "query": "普通研发能不能看核心审计日志？",
+    "pre_filter": {"status": "active"},
+    "post_filter": null,
+    "score_threshold": null,
+    "top_k": 3,
+    "expected_top1": null,
+    "expected_in_topk": [],
+    "forbidden_ids": ["doc_18"]
+  }
+]

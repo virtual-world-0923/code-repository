@@ -1,0 +1,139 @@
+[
+/*
+身份与正文（id、memory_type、content、tags）：管“这是什么记忆、怎么搜到它”。
+热度与衰减（created_days_ago、last_accessed_days_ago、access_count、importance）：管“多因子检索排第几、超限时先淘汰谁”。
+关系与版本（subject、predicate、obj、version、status）：管“新偏好来的时候，怎么把旧偏好标成 superseded 而不搞乱”。
+*/
+{
+  "id": "mem_001",                                   // 记忆唯一编号，用于日志追踪、引用和版本关联
+  "memory_type": "semantic",                         // 记忆分层类型：semantic（语义记忆）/ episodic（情景记忆）/ procedural（程序性记忆）
+  "content": "用户默认主语言为 Python，主要数据库为 MySQL", // 给人读、也用于检索匹配的自然语言记忆正文
+  "created_days_ago": 15.0,                          // 距今已创建天数（模拟时间衰减，越老 recency 分越低）
+  "last_accessed_days_ago": 10.0,                    // 距今上次被命中的天数（用于 LRU/闲置惩罚计算）
+  "access_count": 5,                                 // 累计被检索/访问次数（用于 LFU 频次加权，越常用越不容易被淘汰）
+  "importance": 0.75,                                // 基础重要度（0.0~1.0），影响检索排序和淘汰保留分
+  "tags": [                                          // 标签列表，辅助关键词/BM25 匹配与分类过滤
+    "Python",
+    "MySQL",
+    "偏好"
+  ],
+  "subject": "user",                                 // 知识三元组“主语”（谁/哪个实体），用于冲突检测与图谱关联
+  "predicate": "preferred_db",                       // 知识三元组“谓语/关系”（什么属性），与 subject 共同定位同类事实
+  "obj": "MySQL",                                    // 知识三元组“宾语/值”；若新记忆同主谓但 obj 变了（如 PostgreSQL），会触发覆盖
+  "version": 1,                                      // 版本号；发生冲突覆盖后新记录会递增（如 2）
+  "status": "active"                                 // 生命周期状态：active（生效中）/ superseded（已被新版本替代）/ expired（已淘汰过期）
+},
+  {
+    "id": "mem_002",
+    "memory_type": "semantic",
+    "content": "生产库严禁执行全表锁或无分区过滤的大表扫描",
+    "created_days_ago": 5.0,
+    "last_accessed_days_ago": 1.0,
+    "access_count": 12,
+    "importance": 0.95,
+    "tags": [
+      "生产库",
+      "全表锁",
+      "安全规范"
+    ],
+    "subject": "prod_db",
+    "predicate": "safety_rule",
+    "obj": "no_full_table_lock",
+    "version": 1,
+    "status": "active"
+  },
+  {
+    "id": "mem_003",
+    "memory_type": "episodic",
+    "content": "上周临时调试测试环境使用的临时端口为 18899，连接串 test_tmp_01",
+    "created_days_ago": 22.0,
+    "last_accessed_days_ago": 22.0,
+    "access_count": 1,
+    "importance": 0.25,
+    "tags": [
+      "临时调试",
+      "测试环境"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "mem_004",
+    "memory_type": "semantic",
+    "content": "order-svc 服务的负责团队为交易核心组，值班人 Alice",
+    "created_days_ago": 8.0,
+    "last_accessed_days_ago": 3.0,
+    "access_count": 4,
+    "importance": 0.65,
+    "tags": [
+      "order-svc",
+      "值班"
+    ],
+    "subject": "order-svc",
+    "predicate": "owner",
+    "obj": "Alice",
+    "version": 1,
+    "status": "active"
+  },
+  {
+    "id": "mem_005",
+    "memory_type": "episodic",
+    "content": "上个月一次 Nginx 502 是由于 upstream keepalive 配置过小导致",
+    "created_days_ago": 30.0,
+    "last_accessed_days_ago": 18.0,
+    "access_count": 2,
+    "importance": 0.45,
+    "tags": [
+      "Nginx",
+      "502"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "mem_006",
+    "memory_type": "semantic",
+    "content": "周报和故障复盘要求结论先行，控制字数在 300 字以内",
+    "created_days_ago": 3.0,
+    "last_accessed_days_ago": 1.0,
+    "access_count": 6,
+    "importance": 0.8,
+    "tags": [
+      "复盘",
+      "结论先行",
+      "偏好"
+    ],
+    "subject": "user",
+    "predicate": "report_style",
+    "obj": "concise_conclusion_first",
+    "version": 1,
+    "status": "active"
+  },
+  {
+    "id": "mem_007",
+    "memory_type": "episodic",
+    "content": "历史临时记录：某次压测生成的临时日志路径 /tmp/bench_old.log",
+    "created_days_ago": 25.0,
+    "last_accessed_days_ago": 25.0,
+    "access_count": 1,
+    "importance": 0.2,
+    "tags": [
+      "压测",
+      "临时日志"
+    ],
+    "status": "active"
+  },
+  {
+    "id": "mem_008",
+    "memory_type": "procedural",
+    "content": "排查 5xx 错误时先调用 get_service_status 再调用 read_logs",
+    "created_days_ago": 4.0,
+    "last_accessed_days_ago": 1.0,
+    "access_count": 8,
+    "importance": 0.88,
+    "tags": [
+      "SOP",
+      "5xx",
+      "工具顺序"
+    ],
+    "status": "active"
+  }
+]

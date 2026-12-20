@@ -1,0 +1,120 @@
+/*
+模拟用户输入与预期回复（user_input、expected_reply）：用来代替真实对话和真实 LLM 的随机输出，保证你每次跑都能复现同样的现象。
+模拟状态与约束注入（goal、plan_steps、add_constraint）：用来测试短期工作状态（Scratchpad）能不能把目标、步骤和硬约束稳住，不被滑窗挤掉。
+模拟工具调用与记忆写入触发（tool_calls、consolidate、semantic_update）：用来在特定轮次“推一把”，触发日志裁剪、经验巩固、冲突覆盖和淘汰机制。
+把这些“决策和触发点”提前写死在 practice_scenarios.json 里，目的是把记忆机制剥离出来做排错观察
+*/
+{
+  "sessions": [
+    {
+      "session_id": "sess_101",  // 会话 ID：标识这是哪一次独立对话；切会话时会重置短期记忆，但保留长期记忆
+      "title": "订单服务排障：演示前缀缓存、超长日志裁剪、滑窗摘要与经验巩固",  // 本次会话的练习主题说明（仅用于打印日志，不进 Prompt）
+      "turns": [  // 该会话里的多轮交互列表，按顺序执行
+        {
+          "user_input": "帮我查一下 order-svc 状态，注意生产库禁止全表锁。", // 模拟用户本轮发来的原话，同时也是检索长期记忆的 Query
+          "goal": "定位 order-svc 延迟飙升根因", // 写入短期工作状态（WorkingState.current_goal）的本轮目标
+          "plan_steps": [  // 写入 WorkingState.plan_steps 的拆解步骤（对应规划 Planning）
+            "检查服务状态",
+            "读取错误日志",
+            "执行分区 SQL 诊断",
+            "沉淀排障规则"
+          ],
+          "add_constraint": "生产库禁止全表锁",  // 追加到 WorkingState.active_constraints 的硬约束，防止长对话滑窗后遗忘
+          "tool_calls": [  // 本轮预设要触发的工具调用列表（对应工具使用 + 执行）
+            {
+              "name": "get_service_status",   // 要调用的工具名（需与 tools.py 的 Schema 对齐）
+              "args": {  // 传给工具的参数
+                "service_name": "order-svc"
+              }
+            }
+          ],
+          "expected_reply": "order-svc 当前状态为 DEGRADED，p99 延迟 4200ms，错误率 6.2%。下一步读取日志。" // 教学演示用的模拟助手回复，用于追加到对话末尾并推进步骤
+        },
+        {
+          "user_input": "请读取 order-svc 的近期日志看看报错。",
+          "tool_calls": [
+            {
+              "name": "read_logs",
+              "args": {
+                "service_name": "order-svc",
+                "lines": 200
+              }
+            }
+          ],
+          "expected_reply": "已裁剪冗余启动日志，尾部显示 SlowQueryException：缺少 created_at 分区过滤。"
+        },
+        {
+          "user_input": "先执行 SQL 查一下 orders 表。",
+          "tool_calls": [
+            {
+              "name": "run_sql",
+              "args": {
+                "sql": "SELECT * FROM orders WHERE status='FAIL' LIMIT 10"
+              }
+            }
+          ],
+          "expected_reply": "全表扫描触发 30s 超时！按规范需补充 created_at 分区过滤。"
+        },
+        {
+          "user_input": "加上 created_at 分区过滤条件重试。",
+          "tool_calls": [
+            {
+              "name": "run_sql",
+              "args": {
+                "sql": "SELECT * FROM orders WHERE created_at >= '2026-12-18' AND status='FAIL' LIMIT 10"
+              }
+            }
+          ],
+          "expected_reply": "查询成功（0.12s）。建议将此经验沉淀为程序性规则。",
+          "consolidate": {
+            "episode": "sess_101 中全表扫描 orders 表超时，补充 created_at 分区过滤后 0.12s 成功返回",
+            "rule": "调用 run_sql 查询 orders 等大表时，必须携带 created_at 分区过滤条件",
+            "importance": 0.92,
+            "tags": [
+              "orders",
+              "created_at",
+              "run_sql",
+              "分区"
+            ]
+          }
+        },
+        {
+          "user_input": "好的，把刚才的排障过程总结一下。",
+          "expected_reply": "结论先行：order-svc 超时源于 orders 表全表扫描，增加 created_at 分区过滤后已恢复。"
+        }
+      ]
+    },
+    {
+      "session_id": "sess_102",
+      "title": "跨会话复用与偏好冲突覆盖 + LRU/LFU 淘汰触发",
+      "turns": [
+        {
+          "user_input": "我现在要把新微服务的默认数据库从 MySQL 改为 PostgreSQL。",
+          "goal": "更新技术栈偏好并验证冲突覆盖",
+          "plan_steps": [
+            "检测旧偏好冲突",
+            "覆盖更新语义记忆并递增版本号",
+            "触发超限淘汰"
+          ],
+          "expected_reply": "已更新：preferred_db 已从 MySQL 覆盖为 PostgreSQL（旧版本已标记为 superseded）。",
+          "semantic_update": {
+            "content": "用户当前新微服务默认数据库为 PostgreSQL（替代旧偏好 MySQL）",
+            "subject": "user",
+            "predicate": "preferred_db",
+            "obj": "PostgreSQL",
+            "importance": 0.9,
+            "tags": [
+              "PostgreSQL",
+              "数据库",
+              "偏好"
+            ]
+          }
+        },
+        {
+          "user_input": "下次查 orders 表慢查询我应该注意什么？",
+          "expected_reply": "根据已沉淀的程序性记忆：调用 run_sql 查询 orders 表时必须携带 created_at 分区过滤条件，且默认使用 PostgreSQL 语法。"
+        }
+      ]
+    }
+  ]
+}
