@@ -85,19 +85,19 @@ class LongTermMemory:
             d_tokens:list = _tokenize(m.content + " " + " ".join(m.tags))
             s_dense:float = self._cosine_sim(q_tokens, d_tokens)
             s_bm25:float = self._bm25_like_score(q_tokens, d_tokens)
-            s_recency:float = math.exp(-config.TIME_DECAY_LAMBDA * m.created_days_ago)
-            s_imp:float = m.importance
-            s_freq:float = min(1.0, math.log1p(m.access_count) / 3.0)
+            s_recency:float = math.exp(-config.TIME_DECAY_LAMBDA * m.created_days_ago) # 记忆条目的时间新鲜度得分（Recency Score），采用指数衰减公式把“距今创建了多少天”映射成 0.0 ~ 1.0 之间的分数
+            s_imp:float = m.importance    # 重要度
+            s_freq:float = min(1.0, math.log1p(m.access_count) / 3.0)  # 根据被检索/访问次数计算频率得分
 
-            final_score:float = (
+            final_score:float = (                       # 计算输入问题和长记忆里的数据得到总分
                 config.WEIGHT_DENSE * s_dense
                 + config.WEIGHT_BM25 * s_bm25
                 + config.WEIGHT_RECENCY * s_recency
                 + config.WEIGHT_IMPORTANCE * s_imp
                 + config.WEIGHT_FREQUENCY * s_freq
             )
-            scored.append((m, {
-                "final": round(final_score, 4),# 将数字四舍五入到指定的小数位数
+            scored.append((m, {                   # （长记忆数据，每项得分）
+                "final": round(final_score, 4),   # 将数字四舍五入到指定的小数位数
                 "dense": round(s_dense, 3),
                 "bm25": round(s_bm25, 3),
                 "recency": round(s_recency, 3),
@@ -110,8 +110,8 @@ class LongTermMemory:
 
         # 更新命中条目的访问计数与最近访问时间（服务于 LRU/LFU）
         for m, _ in top_results:
-            m.access_count += 1
-            m.last_accessed_days_ago = 0.0
+            m.access_count += 1              # 被检索/访问次数 +1
+            m.last_accessed_days_ago = 0.0   # 距今上次被命中的天数 置0
 
         return top_results
 

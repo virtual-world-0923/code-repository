@@ -4,7 +4,7 @@
 CONTEXT_WINDOW_LIMIT = 2400      # 模拟模型总上下文 Token 上限
 RESERVED_OUTPUT_TOKENS = 400     # 为模型单轮生成预留的 Token
 SUMMARY_BUDGET_TOKENS = 350      # 摘要区预算
-SLIDING_WINDOW_MAX_TURNS = 4     # 滑窗最多保留最近 N 轮消息
+SLIDING_WINDOW_MAX_TURNS = 3     # 滑窗最多保留最近 N 轮消息
 TOOL_OUTPUT_MAX_CHARS = 900      # 单条工具输出最大保留字符数（超出则首尾裁剪）
 TOOL_HEAD_CHARS = 350            # 工具输出头部保留字符数
 TOOL_TAIL_CHARS = 450            # 工具输出尾部保留字符数

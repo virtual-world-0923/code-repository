@@ -16,14 +16,14 @@ class ShortTermMemory:
         self.system_prompt = system_prompt.strip()
         # 关键点：对工具声明按 name 固定排序，确保每次请求的 Prefix 序列完全一致！
         self.tool_schemas = sorted(tool_schemas, key=lambda x: x["name"])
-        self.fixed_prefix = self._build_fixed_prefix() # 创建固定 SYSTEM PROMPT、TOOLS 头
-        self._last_prefix_hash = "" # 固定头的哈希值，用于比对固定头是否有变动
-        self._last_prefix_tokens = 0 # 固定头的token数量
+        self.fixed_prefix = self._build_fixed_prefix()  # 创建固定 SYSTEM PROMPT、TOOLS 头
+        self._last_prefix_hash = ""                     # 最新的固定头的哈希值，用于比对固定头是否有变动
+        self._last_prefix_tokens = 0                    # 最新的固定头的token数量
 
         self.working_state = WorkingState(session_id=session_id)
-        self.rolling_summary: str = ""
-        self.messages: List[Message] = []
-        self.archived_messages: List[Message] = []
+        self.rolling_summary: str = ""                  # 增量滚动摘要，把已经滑出窗口或较早的历史对话压缩成一段持续更新的概要，用来在不塞爆上下文的前提下保留背景脉络
+        self.messages: List[Message] = []               # 当前活跃会话的消息序列，按时间追加存放用户、助手、工具调用与返回等原文
+        self.archived_messages: List[Message] = []      # 归档消息列表，存放已从活跃滑窗移出、但尚未彻底丢弃的历史原文，便于审计、回溯、重新生成摘要或做冷存储/离线分析（具体是否拼进 Prompt 取决于实现，通常不直接全量进上下文）
 
     def _build_fixed_prefix(self) -> str:
         tools_text = "\n".join(
@@ -76,7 +76,7 @@ class ShortTermMemory:
         bullet_points = []
         for m in evicted_msgs:
             snippet = m.content.replace("\n", " ")[:60]
-            bullet_points.append(f"[T{m.turn_id} {m.role}] {snippet}")
+            bullet_points.append(f"\\[T{m.turn_id} {m.role}\\] {snippet}")
         new_chunk = " | ".join(bullet_points)
         if not self.rolling_summary:
             self.rolling_summary = f"早期对话摘要: {new_chunk}"
@@ -106,13 +106,13 @@ class ShortTermMemory:
 
     def apply_sliding_window(self, history_token_budget: int) -> List[Message]:
         """滑窗法：保留最近 N 轮/K Token 历史，避免工具调用配对断裂，被挤出的消息进入摘要"""
-        kept: List[Message] = []
-        evicted: List[Message] = []
-        used_tokens = 0
-        max_turns = config.SLIDING_WINDOW_MAX_TURNS
+        kept: List[Message] = []    # 保留在窗口内的 messages
+        evicted: List[Message] = [] # 被剔除窗口的 messages
+        used_tokens = 0             # 窗口内的 messages token 数量
+        max_turns = config.SLIDING_WINDOW_MAX_TURNS # 窗口内最大保留几轮操作消息
 
         latest_turn = max((m.turn_id for m in self.messages), default=0)
-        min_turn_allowed = max(1, latest_turn - max_turns + 1)
+        min_turn_allowed = max(1, latest_turn - max_turns + 1) # 滑动窗口的左边界（最小允许保留的 turn_id）例如 latest_turn = 10、max_turns = 3 时，算出来是 8，对应保留第 8、9、10 轮（共 3 轮）
 
         # 从后往前倒序选取
         for msg in reversed(self.messages):
@@ -145,25 +145,16 @@ class ShortTermMemory:
         prefix_hash = hashlib.md5(self.fixed_prefix.encode("utf-8")).hexdigest()[:12]
 
         # 计算前缀缓存命中
-        cache_hit = (prefix_hash == self._last_prefix_hash)
-        cache_hit_tokens = prefix_tokens if cache_hit else 0
+        cache_hit = (prefix_hash == self._last_prefix_hash) # 固定头是否命中
+        cache_hit_tokens = prefix_tokens if cache_hit else 0 # 命中缓存 token 数量，命中 就是固定头的token数量 否则 是0
         self._last_prefix_hash = prefix_hash
         self._last_prefix_tokens = prefix_tokens
 
         state_block:str = self.working_state.to_prompt_block()
-        """state_block
-        '[WorkingState | Session: sess_101]
-        - 当前目标: 定位 order-svc 延迟飙升根因
-        - 硬性约束: 生产库禁止全表锁
-        - 关键产物: 无
-        - 执行计划:
-            [>] 1. 检查服务状态
-            [ ] 2. 读取错误日志
-            [ ] 3. 执行分区 SQL 诊断
-            [ ] 4. 沉淀排障规则'
+        print("state_block:")
+        print(state_block)
 
-        """
-        summary_block = f"[滚动摘要]\n{self.rolling_summary}" if self.rolling_summary else "[滚动摘要]\n(暂无)"
+        summary_block = f"\\[滚动摘要\\]\n{self.rolling_summary}" if self.rolling_summary else "\\[滚动摘要\\]\n(暂无)"
 
         # 计算留给历史消息的可用 Token 预算
         fixed_overhead = (
@@ -180,21 +171,22 @@ class ShortTermMemory:
         full_prompt = (
             f"{self.fixed_prefix}\n\n"
             f"=== 长期记忆召回 ===\n{retrieved_long_term_block}\n\n"
-            f"=== 短期记忆 ===\n{state_block}\n\n{summary_block}\n\n"
-            f"=== 最近对话与工具轨迹 (Append-Only) ===\n{history_text}"
+            f"=== 工作状态 ===\n{state_block}\n\n"
+            f"=== 滚动摘要 ===\n{summary_block}\n\n"
+            f"=== 滑动窗口内消息 ===\n{history_text}"
         )
         total_tokens = self._estimate_tokens(full_prompt)
-        cache_hit_rate = (cache_hit_tokens / total_tokens) * 100 if total_tokens > 0 else 0.0
+        cache_hit_rate = (cache_hit_tokens / total_tokens) * 100 if total_tokens > 0 else 0.0 # 命中缓存比例
 
         return {
             "prompt": full_prompt,
             "stats": {
-                "prefix_hash": prefix_hash,
-                "prefix_cache_hit": cache_hit,
-                "prefix_tokens": prefix_tokens,
-                "total_tokens": total_tokens,
-                "history_budget": history_budget,
-                "kept_messages": len(active_msgs),
-                "cache_hit_rate_pct": round(cache_hit_rate, 1),
+                "prefix_hash": prefix_hash,                      # 固定头 hash
+                "prefix_cache_hit": cache_hit,                   # 固定头是否命中
+                "prefix_tokens": prefix_tokens,                  # 固定头 token
+                "total_tokens": total_tokens,                    # prompt 内容 token
+                "history_budget": history_budget,                # 允许滑动窗口内容 token 数量
+                "kept_messages": len(active_msgs),               # 滑动窗口内消息数量
+                "cache_hit_rate_pct": round(cache_hit_rate, 1),  # 命中缓存比例
             }
         }

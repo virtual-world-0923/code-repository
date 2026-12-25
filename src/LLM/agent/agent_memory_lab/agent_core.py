@@ -12,10 +12,10 @@ class OpsAgent:
             "你是企业级 DevOps 智能排障助理 OpsAgent。"
             "严格遵守安全规范：生产库禁止全表锁，排查超时问题优先检查分区过滤条件与日志尾部报错。"
         )
-        self.ltm = long_term_mem
-        self.toolbox = toolbox
-        self.stm = ShortTermMemory(self.system_prompt, tools_schema, session_id=session_id)
-        self.turn_counter = 0
+        self.ltm = long_term_mem # 长记忆
+        self.toolbox = toolbox # 工具操作
+        self.stm = ShortTermMemory(self.system_prompt, tools_schema, session_id=session_id) # 短记忆
+        self.turn_counter = 0 # 轮数计数器
 
     def start_new_session(self, session_id: str):
         """切换新会话：短期记忆重置，长期记忆持久化保留"""
@@ -42,14 +42,9 @@ class OpsAgent:
         self.stm.add_message("user", user_msg, self.turn_counter)
 
         # 3. 长期记忆：多因子混合检索
-        retrieved:list[tuple[MemoryItem,dict[str,str]]] = self.ltm.hybrid_retrieve(user_msg)
+        retrieved:list[tuple[MemoryItem,dict[str,float]]] = self.ltm.hybrid_retrieve(user_msg) # 根据问题检索回的长记忆
         ltm_block:str = self.ltm.format_for_prompt(retrieved)
-        """ ltm_block
-        '- [SEMANTIC|v1|score=0.5651] 生产库严禁执行全表锁或无分区过滤的大表扫描
-        - [PROCEDURAL|v1|score=0.2952] 排查 5xx 错误时先调用 get_service_status 再调用 read_logs
-        - [SEMANTIC|v1|score=0.2712] order-svc 服务的负责团队为交易核心组，值班人 Alice
-        - [SEMANTIC|v1|score=0.2704] 周报和故障复盘要求结论先行，控制字数在 300 字以内'
-        """
+
         # 4. 规划阶段：组装上下文并观测 Prefix Cache 命中率
         ctx_info = self.stm.build_prompt_context(ltm_block)
 
