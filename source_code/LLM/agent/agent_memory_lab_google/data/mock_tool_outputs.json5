@@ -1,0 +1,19 @@
+/*
+用来模拟外部工具调用后吐出来的“返回数据”
+*/
+{
+  // 触发全表扫描并 30 秒超时”的模拟报错字符串
+  "sql_full_scan_timeout": "ERROR 1205: Query timeout after 30s on table `orders` (Full Table Scan detected, missing partition key `created_at`).",
+  
+  // 0.12 秒查出结果”的模拟成功返回
+  "sql_partitioned_ok": "SUCCESS: returned 3 slow rows in 0.12s using partition index `idx_created_at`.",
+  
+  // 故意塞了很多安装依赖日志、末尾带 SlowQueryException 的超长文本，用来触发 truncate_tool_output() 的首尾裁剪
+  "long_error_log": "[HEADER] service=order-svc env=prod cluster=tokyo-01\\n[HEADER] log_stream_start=2026-12-18T10:00:00Z\\n[INFO] 2026-12-18 10:00:01 installing dep pkg-1 ok...\\n[INFO] 2026-12-18 10:00:02 installing dep pkg-2 ok...\\n[INFO] 2026-12-18 10:00:03 installing dep pkg-3 ok...\\n[INFO] 2026-12-18 10:00:04 installing dep pkg-4 ok...\\n[INFO] 2026-12-18 10:00:05 installing dep pkg-5 ok...\\n[INFO] 2026-12-18 10:00:06 installing dep pkg-6 ok...\\n[INFO] 2026-12-18 10:00:07 installing dep pkg-7 ok...\\n[INFO] 2026-12-18 10:00:08 installing dep pkg-8 ok...\\n[INFO] 2026-12-18 10:00:09 installing dep pkg-9 ok...\\n[INFO] 2026-12-18 10:00:10 installing dep pkg-10 ok...\\n[INFO] 2026-12-18 10:00:11 installing dep pkg-11 ok...\\n[INFO] 2026-12-18 10:00:12 installing dep pkg-12 ok...\\n[INFO] 2026-12-18 10:00:13 installing dep pkg-13 ok...\\n[INFO] 2026-12-18 10:00:14 installing dep pkg-14 ok...\\n[INFO] 2026-12-18 10:00:15 installing dep pkg-15 ok...\\n[INFO] 2026-12-18 10:00:16 installing dep pkg-16 ok...\\n[INFO] 2026-12-18 10:00:17 installing dep pkg-17 ok...\\n[INFO] 2026-12-18 10:00:18 installing dep pkg-18 ok...\\n[INFO] 2026-12-18 10:00:19 installing dep pkg-19 ok...\\n[INFO] 2026-12-18 10:00:20 installing dep pkg-20 ok...\\n[INFO] 2026-12-18 10:00:21 installing dep pkg-21 ok...\\n[INFO] 2026-12-18 10:00:22 installing dep pkg-22 ok...\\n[INFO] 2026-12-18 10:00:23 installing dep pkg-23 ok...\\n[INFO] 2026-12-18 10:00:24 installing dep pkg-24 ok...\\n[INFO] 2026-12-18 10:00:25 installing dep pkg-25 ok...\\n[INFO] 2026-12-18 10:00:26 installing dep pkg-26 ok...\\n[INFO] 2026-12-18 10:00:27 installing dep pkg-27 ok...\\n[INFO] 2026-12-18 10:00:28 installing dep pkg-28 ok...\\n[INFO] 2026-12-18 10:00:29 installing dep pkg-29 ok...\\n[INFO] 2026-12-18 10:00:30 installing dep pkg-30 ok...\\n[INFO] 2026-12-18 10:00:31 installing dep pkg-31 ok...\\n[INFO] 2026-12-18 10:00:32 installing dep pkg-32 ok...\\n[INFO] 2026-12-18 10:00:33 installing dep pkg-33 ok...\\n[INFO] 2026-12-18 10:00:34 installing dep pkg-34 ok...\\n[ERROR] AssertionError: order_id=ORD-99210 timeout waiting for DB lock\\n[FATAL] Exception in thread worker-3: SlowQueryException (missing created_at partition filter)",
+  
+  // 用来存放各个微服务的模拟健康状态（延迟、错误率、副本数）
+  "service_status": {
+    // 虚构的“订单微服务”名称，贯穿了查状态、读日志和排查慢 SQL 的整个排障流程
+    "order-svc": "order-svc: status=DEGRADED, replicas=4/4, p99_latency=4200ms, error_rate=6.2%"
+  }
+}

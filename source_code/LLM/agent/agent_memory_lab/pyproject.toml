@@ -1,0 +1,27 @@
+[project]
+name = "agent_memory_lab"
+version = "0.1.0"
+description = "LLM agent 记忆管理"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+   "python-dotenv==1.2.5",
+   "rich==15.0.0",
+   "pydantic==2.14.4",
+]
+
+[project.scripts]
+code-repository = "code_repository:main"
+
+[tool.ruff]
+line-length = 200 # Ruff 的单行字符数，默认是88
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+module-name = "src"
+
+
