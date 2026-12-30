@@ -1,6 +1,9 @@
 import pytest
-from agent_memory_lab.mock_llm import FixtureLLMGateway,FixtureNotFoundError
-from agent_memory_lab.models import LLMRequest
+
+from src.mock_llm import FixtureLLMGateway, FixtureNotFoundError
+from src.models import LLMRequest
+
+
 def test_missing_fixture_raises(tmp_path):
     gateway=FixtureLLMGateway(tmp_path)
     request=LLMRequest(operation="missing",call_id="nope",system_prompt="s",user_prompt="u",input_fingerprint="fp")

@@ -1,4 +1,37 @@
-{"memories":[
- {"memory_id":"mem_demo_python","memory_kind":"semantic","memory_domain":"preference","content":"用户偏好使用 Python 3.11。","summary":"偏好 Python 3.11","confidence":0.99,"importance":0.8,"tags":["Python","版本偏好"],"entities":["Python 3.11"]},
- {"memory_id":"mem_demo_learning","memory_kind":"semantic","memory_domain":"interest","content":"用户正在系统学习 Agent Memory。","summary":"正在学习 Agent Memory","confidence":0.98,"importance":0.9,"tags":["Agent","Memory","学习"],"entities":["Agent Memory"]}
-]}
+{
+    "memories": [
+        {
+            "memory_id": "mem_demo_python",
+            "memory_kind": "semantic",
+            "memory_domain": "preference",
+            "content": "用户偏好使用 Python 3.11。",
+            "summary": "偏好 Python 3.11",
+            "confidence": 0.99,
+            "importance": 0.8,
+            "tags": [
+                "Python",
+                "版本偏好"
+            ],
+            "entities": [
+                "Python 3.11"
+            ]
+        },
+        {
+            "memory_id": "mem_demo_learning",
+            "memory_kind": "semantic",
+            "memory_domain": "interest",
+            "content": "用户正在系统学习 Agent Memory。",
+            "summary": "正在学习 Agent Memory",
+            "confidence": 0.98,
+            "importance": 0.9,
+            "tags": [
+                "Agent",
+                "Memory",
+                "学习"
+            ],
+            "entities": [
+                "Agent Memory"
+            ]
+        }
+    ]
+}

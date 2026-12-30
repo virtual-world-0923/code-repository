@@ -5,17 +5,21 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .models import LLMRequest, Message, Session, StepStatus, Task, TaskStatus, TaskStep, ToolExecution, User
+from src.fixtures import ToolRegistry
+from src.memory import MemoryService
+from src.mock_llm import FixtureLLMGateway
+from src.models import LLMRequest, Message, Session, StepStatus, Task, TaskStatus, TaskStep, ToolExecution, User
+from src.storage import FileDataRepository
 
 
 class AgentService:
     def __init__(self, data, memory, llm, tools, run_dir: Path):
-        self.data = data
-        self.memory = memory
-        self.llm = llm
-        self.tools = tools
-        self.run_dir = run_dir
-        self.events = run_dir / "events.jsonl"
+        self.data: FileDataRepository = data
+        self.memory: MemoryService = memory
+        self.llm: FixtureLLMGateway = llm
+        self.tools: ToolRegistry = tools
+        self.run_dir: Path = run_dir
+        self.events: Path = run_dir / "events.jsonl"
         self.events.parent.mkdir(parents=True, exist_ok=True)
 
     def _event(self, event_type, payload):
@@ -23,7 +27,7 @@ class AgentService:
         with self.events.open("a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    def create_user_and_session(self, user_id, session_id):
+    def create_user_and_session(self, user_id: str, session_id: str):
         user = User(user_id=user_id)
         session = Session(session_id=session_id, user_id=user_id)
         self.data.add("users", user)

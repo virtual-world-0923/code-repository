@@ -1,5 +1,8 @@
-def _normalize(text: str) -> str:
-    return " ".join(text.lower().split())
-
-a = _normalize("用户偏好使用 Python 3.11。")
+import hashlib
+text = "abc"
+a = text.encode()
+b = hashlib.sha256(a)
+c = b.hexdigest()
 print(a)
+print(b)
+print(c)

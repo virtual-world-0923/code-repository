@@ -2,17 +2,17 @@
 
 from pathlib import Path
 
-from .agent import AgentService
-from .fixtures import FixtureEmbeddingProvider, FixtureTool, ToolRegistry
-from .memory import MemoryService
-from .mock_llm import FixtureLLMGateway
-from .storage import FileDataRepository, FileMemoryRepository, JsonStore
+from src.agent import AgentService
+from src.fixtures import FixtureEmbeddingProvider, FixtureTool, ToolRegistry
+from src.memory import MemoryService
+from src.mock_llm import FixtureLLMGateway
+from src.storage import FileDataRepository, FileMemoryRepository, JsonStore
 
 
 class Application:
     def __init__(self, agent, memory):
-        self.agent = agent
-        self.memory = memory
+        self.agent: AgentService = agent
+        self.memory: MemoryService = memory
 
     def run_demo(self):
         uid, sid = "user_demo", "session_demo_001"
@@ -26,9 +26,12 @@ class Application:
 
 
 def build_app(data_dir: Path, fixtures_dir: Path):
-    data_dir.mkdir(parents=True, exist_ok=True)
+    # data_dir = data/runtime
+    # fixtures_dir = fixtures
+    data_dir.mkdir(parents=True, exist_ok=True) # 安全地创建 data_dir 文件夹（包含沿途缺失的所有上级目录），如果文件夹已经存在也不会报错
     store = JsonStore(data_dir)
 
+    # 注册工具
     tools = ToolRegistry()
     tools.register(FixtureTool("weather_lookup", fixtures_dir / "tools/weather_lookup.json"))
     tools.register(FixtureTool("summarize_text", fixtures_dir / "tools/summarize_text.json"))
@@ -39,20 +42,20 @@ def build_app(data_dir: Path, fixtures_dir: Path):
 
     llm = FixtureLLMGateway(fixtures_dir / "llm")
     run_dir = data_dir / "run_demo"
-    run_dir.mkdir(parents=True, exist_ok=True)
     llm.set_run_dir(run_dir)
 
     fep = FixtureEmbeddingProvider(fixture_path=fixtures_dir / "embeddings" / "embeddings.json")
 
     memory = MemoryService(mem_repo, llm, fep)
     agent = AgentService(data_repo, memory, llm, tools, run_dir)
-    
+
     return Application(agent, memory)
 
 
 def main():
     app = build_app(Path("data/runtime"), Path("fixtures"))
     app.run_demo()
+
 
 if __name__ == "__main__":
     main()

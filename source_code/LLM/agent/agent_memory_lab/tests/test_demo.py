@@ -1,6 +1,6 @@
 import json
 
-from agent_memory_lab.bootstrap import build_app
+from src.bootstrap import build_app
 
 
 def test_full_offline_demo_creates_runtime_artifacts(tmp_path):

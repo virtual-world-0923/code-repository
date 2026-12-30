@@ -1,0 +1,4 @@
+{"steps":[
+ {"description":"调用天气工具获取天气数据","tool_name":"weather_lookup","tool_args":{"city":"Tokyo"}},
+ {"description":"将天气数据整理成摘要","tool_name":"summarize_text","tool_args":{"text":"东京天气：晴，气温 18 摄氏度。"}}
+]}

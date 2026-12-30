@@ -1,7 +1,9 @@
-from agent_memory_lab.storage import JsonStore,FileMemoryRepository
-from agent_memory_lab.fixtures import FixtureEmbeddingProvider
-from agent_memory_lab.memory import MemoryService
-from agent_memory_lab.models import LLMResponse
+from src.fixtures import FixtureEmbeddingProvider
+from src.memory import MemoryService
+from src.models import LLMResponse
+from src.storage import FileMemoryRepository, JsonStore
+
+
 class FakeLLM:
     def complete(self,request):
         return LLMResponse(operation=request.operation,call_id=request.call_id,output={"memories":[{

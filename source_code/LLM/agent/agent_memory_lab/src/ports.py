@@ -2,7 +2,7 @@
 
 from typing import Any, Protocol
 
-from .models import LLMRequest, LLMResponse, Memory
+from src.models import LLMRequest, LLMResponse, Memory
 
 
 class MemoryRepository(Protocol):

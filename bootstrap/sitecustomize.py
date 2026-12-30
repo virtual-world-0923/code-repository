@@ -1,12 +1,27 @@
-import runpy
-from pathlib import Path
+import builtins
+import sys
 
-boot = Path(__file__).resolve().parents[1] / "bootstrap" / "_startup.py"
-if boot.exists():
+# 仅在交互式终端中启用 rich 美化，避免污染管道输出（如 uv、subprocess 等）
+if sys.stdout is not None and sys.stdout.isatty():
+    try:
+        from rich import print as rprint
+        from rich.pretty import pprint as rpprint
+        from rich.traceback import install
 
-    '''
-        直接按文件路径执行一个外部 .py 脚本
-        str(boot)：目标文件的完整路径字符串
-        run_name：指定这个脚本在运行时，它的内部变量 __name__ 的值是什么。如果不传这个参数，__name__ 默认会变成 "<run_path>"
-    '''
-    runpy.run_path(str(boot), run_name="startup")
+        builtins.print = rprint
+        builtins.pprint = rpprint # type: ignore[attr-defined]
+        install(show_locals=False)
+    except ImportError:
+        pass
+
+# 查找读取.env环境变量文件
+from dotenv import find_dotenv, load_dotenv
+
+env_file = find_dotenv(usecwd=True)
+if env_file:
+    load_dotenv(env_file, override=True)
+
+# 设置执行py代码产生的字节码缓存文件存放目录
+import os
+
+sys.pycache_prefix = os.environ.get("PYTHONPYCACHEPREFIX")

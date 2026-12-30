@@ -5,23 +5,25 @@ import math
 import re
 from datetime import datetime, timezone
 
-from .models import LLMRequest, Memory, MemoryKind, MemoryStatus
+from src.fixtures import FixtureEmbeddingProvider
+from src.mock_llm import FixtureLLMGateway
+from src.models import LLMRequest, Memory, MemoryKind, MemoryStatus
+from src.storage import FileMemoryRepository
 
 
 class MemoryService:
     def __init__(self, repository, llm, embeddings):
-        self.repository = repository
-        self.llm = llm
-        self.embeddings = embeddings
+        self.repository: FileMemoryRepository = repository
+        self.llm: FixtureLLMGateway = llm
+        self.embeddings: FixtureEmbeddingProvider = embeddings
 
-    def extract_and_save(self, user_id, session_id, text, call_id):
-        # Prompt 是真实构造出来的；Fixture 仅替代 LLM 的生成结果。
+    def extract_and_save(self, user_id: str, session_id: str, text: str, call_id: str):
         request = LLMRequest(
             operation="memory_extract",
             call_id=call_id,
             system_prompt="提取值得长期保存的用户事实、偏好、项目和经验，返回 memories 数组。",
             user_prompt=f"user_id={user_id}\nsession_id={session_id}\nconversation={text}",
-            input_fingerprint=hashlib.sha256(text.encode()).hexdigest(),
+            input_fingerprint=hashlib.sha256(text.encode()).hexdigest(),  # 把字符串 text 算出一个 64 位长的 SHA-256 哈希值。
         )
         output = self.llm.complete(request).output
         saved = []
@@ -29,9 +31,13 @@ class MemoryService:
             content = str(item["content"]).strip()
             if len(content) < 4:
                 continue
+            
             # 当前版采用规范化精确去重；语义近似去重留作后续实验。
             normalized = self._normalize(content)
+
+            # 查找迭代器（Iterator）或生成器（Generator）中符合条件的第一条记录，找不到返回None
             existing = next((m for m in self.repository.list_by_user(user_id) if m.status == MemoryStatus.ACTIVE and self._normalize(m.content) == normalized), None)
+           
             if existing:
                 existing.importance = max(existing.importance, float(item.get("importance", 0.5)))
                 existing.source_refs = sorted(set(existing.source_refs + [session_id]))
@@ -84,7 +90,7 @@ class MemoryService:
 
     @staticmethod
     def _normalize(text):
-        return re.sub(r"\s+", "", text).lower()
+        return re.sub(r"\s+", "", text).lower() # 去除字符串 text 中的所有空白字符（包括空格、换行、制表符等），并将所有字母转换为小写
 
     @staticmethod
     def _cosine(a, b):

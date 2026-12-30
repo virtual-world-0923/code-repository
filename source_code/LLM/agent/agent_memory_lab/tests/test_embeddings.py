@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from agent_memory_lab.fixtures import FixtureEmbeddingProvider
+from src.fixtures import FixtureEmbeddingProvider
 
 
 def test_embedding_fixture_exact_match_and_fallback(tmp_path):

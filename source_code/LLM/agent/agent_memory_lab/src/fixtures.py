@@ -3,6 +3,7 @@
 FixtureEmbeddingProvider 优先读取 fixtures/embeddings/embeddings.json 中的固定向量；
 未命中时使用稳定哈希向量，保证离线 Demo 对任意输入都可运行。
 """
+
 import hashlib
 import json
 from pathlib import Path
@@ -24,22 +25,20 @@ class FixtureEmbeddingProvider:
     """
 
     def __init__(self, dimensions: int = 32, fixture_path: Path | None = None):
+        # fixture_path = fixtures/embeddings/embeddings.json
         self.dimensions = dimensions
         self.vectors: dict[str, list[float]] = {}
+        
         if fixture_path is not None:
             if not fixture_path.exists():
                 raise FileNotFoundError(f"Embedding Fixture 不存在：{fixture_path}")
+            
             payload: dict[str, Any] = json.loads(fixture_path.read_text(encoding="utf-8"))
             self.dimensions = int(payload.get("dimensions", dimensions))
-            self.vectors = {
-                self._normalize(text): [float(value) for value in vector]
-                for text, vector in payload.get("vectors", {}).items()
-            }
+            self.vectors = {self._normalize(text): [float(value) for value in vector] for text, vector in payload.get("vectors", {}).items()}
             for text, vector in self.vectors.items():
                 if len(vector) != self.dimensions:
-                    raise ValueError(
-                        f"Embedding 维度错误：{text!r}，期望 {self.dimensions}，实际 {len(vector)}"
-                    )
+                    raise ValueError(f"Embedding 维度错误：{text!r}，期望 {self.dimensions}，实际 {len(vector)}")
 
     @staticmethod
     def _normalize(text: str) -> str:
@@ -51,20 +50,17 @@ class FixtureEmbeddingProvider:
         if key in self.vectors:
             return list(self.vectors[key])
         digest = hashlib.sha256(key.encode("utf-8")).digest()
-        return [
-            (digest[index % len(digest)] / 127.5) - 1
-            for index in range(self.dimensions)
-        ]
+        return [(digest[index % len(digest)] / 127.5) - 1 for index in range(self.dimensions)]
 
 
 class ToolRegistry:
     """按名称注册并执行工具。"""
 
     def __init__(self):
-        self.tools = {}
+        self.tools: dict[str, FixtureTool] = {}
 
-    def register(self, tool):
-        '''注册工具'''
+    def register(self, tool: FixtureTool):
+        """注册工具"""
         if tool.name in self.tools:
             raise ValueError(f"工具重复注册：{tool.name}")
         self.tools[tool.name] = tool

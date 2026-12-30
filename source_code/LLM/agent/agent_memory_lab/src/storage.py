@@ -3,25 +3,25 @@
 import json
 import os
 from pathlib import Path
-from typing import Type, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel
 
-from .models import Memory, Message, Session, Task, ToolExecution, User
+from src.models import Memory, Message, Session, Task, ToolExecution, User
 
-T = TypeVar("T", bound=BaseModel)
+T = TypeVar("T", bound=BaseModel) # # 定义泛型变量 T，限制它必须是 BaseModel 或其子类
 
 
 class JsonStore:
     def __init__(self, root: Path):
-        self.root = root
-        root.mkdir(parents=True, exist_ok=True)
+        self.root = root # data/runtime
 
-    def read_all(self, name: str, model: Type[T]) -> list[T]:
+    def read_all(self, name: str, model: type[T]) -> list[T]:
+        """读取 name json，返回 model 实例 list """
         p = self.root / f"{name}.json"
         if not p.exists():
             return []
-        return [model.model_validate(x) for x in json.loads(p.read_text(encoding="utf-8"))]
+        return [model.model_validate(x) for x in json.loads(p.read_text(encoding="utf-8"))] # model_validate 把 Python 字典转成模型实例
 
     def write_all(self, name: str, items: list[BaseModel]):
         p = self.root / f"{name}.json"
@@ -57,7 +57,7 @@ class FileDataRepository:
     def __init__(self, store: JsonStore):
         self.store = store
 
-    def add(self, collection, item):
+    def add(self, collection: str, item:BaseModel):
         items = self.store.read_all(collection, self.MODELS[collection])
         items.append(item)
         self.store.write_all(collection, items)

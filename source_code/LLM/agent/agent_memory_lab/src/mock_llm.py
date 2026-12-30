@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from .models import LLMRequest, LLMResponse
+from src.models import LLMRequest, LLMResponse
 
 
 class FixtureNotFoundError(RuntimeError):
@@ -11,13 +11,13 @@ class FixtureNotFoundError(RuntimeError):
 
 
 class FixtureLLMGateway:
+    """模拟LLM大模型输入和返回"""
     def __init__(self, fixture_dir: Path):
-        self.fixture_dir = fixture_dir
+        self.fixture_dir = fixture_dir # fixtures/llm
         self.calls_dir = None
 
     def set_run_dir(self, run_dir: Path):
-        self.calls_dir = run_dir / "llm_calls"
-        self.calls_dir.mkdir(parents=True, exist_ok=True)
+        self.calls_dir = run_dir / "llm_calls" # data/runtime/run_demo/llm_calls
 
     def complete(self, request: LLMRequest) -> LLMResponse:
         path = self.fixture_dir / f"{request.operation}__{request.call_id}.json"
